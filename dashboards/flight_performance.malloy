@@ -1,0 +1,82 @@
+##! experimental.givens
+import "../flights.malloy"
+import "../givens.malloy"
+
+#" US domestic flight operations, delays, and cancellations across January–June 2024.
+# artifact { title="US Domestic Flight Performance (Jan–Jun 2024)" }
+query: flight_performance is flights -> {
+  where:
+    airline ~ $AIRLINE,
+    Origin ~ $ORIGIN,
+    FlightDate ~ $FLIGHT_DATE
+
+  aggregate:
+    # label="Total Flights" number="#,##0"
+    flight_count
+    # label="Avg Departure Delay (min)" number="#,##0.0"
+    avg_delay
+    # label="Departure Delay Rate (>15 min)"
+    pct_delayed
+    # label="Cancellation Rate"
+    pct_cancelled
+
+  nest:
+    // Single monthly aggregation powering both monthly volume and monthly delay charts
+    monthly_trend is {
+      group_by:
+        month_label is month(FlightDate) ?
+          pick 'Jan' when 1
+          pick 'Feb' when 2
+          pick 'Mar' when 3
+          pick 'Apr' when 4
+          pick 'May' when 5
+          pick 'Jun' when 6
+          pick 'Jul' when 7
+          pick 'Aug' when 8
+          pick 'Sep' when 9
+          pick 'Oct' when 10
+          pick 'Nov' when 11
+          else 'Dec'
+      aggregate:
+        flight_count
+        avg_delay
+        pct_delayed
+        month_sort is min(month(FlightDate))
+      order_by: month_sort asc
+    }
+
+    // Top 10 airlines by flight volume
+    by_airline is {
+      group_by: airline
+      aggregate:
+        flight_count
+        avg_delay
+        pct_delayed
+      order_by: flight_count desc
+      limit: 10
+    }
+
+    // All airlines ranked by departure delay rate (>15 min)
+    delay_rate_by_airline is {
+      group_by: airline
+      aggregate:
+        pct_delayed
+        avg_delay
+        flight_count
+      order_by: pct_delayed desc
+      limit: 15
+    }
+
+    // Top 10 origin airports by average departure delay (>= 1,000 flights with valid delay data)
+    top_delayed_airports is airport_delay
+
+    // Departure delay rate by flight distance band
+    delay_by_distance is {
+      group_by: distance_band
+      aggregate:
+        pct_delayed
+        avg_delay
+        flight_count
+      order_by: distance_band asc
+    }
+}
