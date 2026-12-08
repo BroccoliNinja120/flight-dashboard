@@ -2,7 +2,7 @@
 
 An integrated business intelligence and predictive analytics project examining US domestic flight performance, semantic model quality, arrival-delay prediction, and interactive visualisation design.
 
-**Author:** Evan Nham  
+**Author:** Chan Hao Nham (Evan)  
 **Programme:** MS in Business Analytics, Gonzaga University  
 **Analysis period:** January–June 2024
 
@@ -275,7 +275,7 @@ Potential extensions include:
 
 ## Author
 
-Evan Nham
+Chan Hao Nham (Evan)
 
 MS in Business Analytics  
 Gonzaga University
