@@ -1,6 +1,6 @@
 #" A/B evaluation of baseline and improved semantic models.
 #" Each row represents one question evaluated against one model.
-source: evaluation is duckdb.table('evaluation/evaluation_results.csv') extend {
+source: evaluation is duckdb.table('https://broccolininja120.github.io/flight-dashboard/evaluation/evaluation_results.csv') extend {
 
   dimension:
     model_name is model
