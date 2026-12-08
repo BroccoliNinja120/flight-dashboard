@@ -543,7 +543,42 @@ export default function Dashboard({ givens }) {
         {loading && <p className="ai-subtitle">Loading evaluation...</p>}
         {error && <div className="ai-error">{String(error)}</div>}
 
-        <section className="ai-kpi-grid">
+        <div className="ai-card">
+          <h2>Understanding the AI Evaluation</h2>
+          <div className="ai-grid">
+            <div>
+              <p><strong>What is Malloy?</strong></p>
+              <p className="ai-subtitle">
+                Malloy defines business metrics, data relationships
+                and analytical rules in a consistent way.
+                It helps the AI interpret data without repeatedly
+                guessing how each metric should be calculated.
+              </p>
+            </div>
+            <div>
+              <p><strong>What does the evaluation score mean?</strong></p>
+              <p className="ai-subtitle">
+                Each semantic model was evaluated using 12 questions.
+                Each question has five criteria worth two points each,
+                giving a maximum total score of 120.
+              </p>
+            </div>
+          </div>
+          <p className="ai-note">
+            <strong>Key finding:</strong> The improved semantic model
+            increased the recorded score from 109/120 to 120/120
+            and reduced query attempts from 28 to 15.
+            Both models achieved full numerical accuracy scores.
+            The improvement reflects clearer metric selection,
+            query construction and business interpretation,
+            rather than improved calculation accuracy.
+          </p>
+          <p className="ai-subtitle">
+            Select a question below to compare the answers,
+            evaluation criteria and query attempts for both models.
+          </p>
+        </div>
+<section className="ai-kpi-grid">
           <KPI
             label="Baseline Score"
             value={a ? `${a.score_sum}/${a.maximum_score}` : "—"}

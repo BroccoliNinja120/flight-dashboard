@@ -428,7 +428,7 @@ function CostSimulator({ confusion, impact }) {
 
   return (
     <Card title="Interactive Operational Cost Simulator"
-      subtitle="Scenario analysis using the selected holdout population.">
+      subtitle="Adjust the estimated cost of unnecessary alerts and missed late arrivals to identify the more economical model for the selected flights.">
 
       <label>Cost per false alert: <strong>${fpCost}</strong></label>
       <input className="pred-slider" type="range"
@@ -587,7 +587,7 @@ export default function Dashboard({ givens }) {
           <div>
             <h1>Flight Arrival Delay Prediction</h1>
             <p className="pred-subtitle">
-              Baseline versus distance-calibrated operational alert rules.
+              Compare two operational alert rules for identifying flights likely to arrive at least 15 minutes late. Use the filters to explore specific airlines, airports and distance segments.
             </p>
           </div>
           <div className="pred-badge">June 2024 | Holdout Testing</div>
@@ -617,6 +617,29 @@ export default function Dashboard({ givens }) {
             No eligible flights match the selected filters.
           </div>
         )}
+
+        <Card title="Understanding the Performance Metrics"
+          subtitle="A practical guide for operational decision-makers.">
+          <div className="pred-grid">
+            <div className="pred-note">
+              <p><strong>Precision | Alert reliability</strong><br />
+                Of all flights flagged as late, how many actually arrive late?</p>
+              <p><strong>Recall | Delay detection</strong><br />
+                Of all flights that actually arrive late, how many are successfully identified?</p>
+            </div>
+            <div className="pred-note">
+              <p><strong>F1-score | Balanced performance</strong><br />
+                Combines precision and recall into one measure. Higher is generally better.</p>
+              <p><strong>Accuracy | Overall correctness</strong><br />
+                The percentage of all flights classified correctly.</p>
+            </div>
+          </div>
+          <p className="pred-note">
+            <strong>Business implication:</strong> More reliable alerts can reduce unnecessary work,
+            but missed delays may increase operational risks.
+            Use the cost simulator to evaluate this trade-off.
+          </p>
+        </Card>
 
         <section className="pred-kpi-grid">
           <KPI label="Eligible Test Flights"

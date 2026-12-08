@@ -276,7 +276,7 @@ export default function Dashboard({ givens }) {
   const origin = useGiven("PRED_ORIGIN");
   const distance = useGiven("PRED_DISTANCE");
 
-  const [rich, setRich] = useState(false);
+  const [rich, setRich] = useState(true);
 
   const { rows, loading, error } = useQuery({
     query: "visualisation_comparison",
@@ -301,6 +301,13 @@ export default function Dashboard({ givens }) {
       }))
     ), [segments]
   );
+
+  const rankedB = data
+    .filter(d => d.model === "Model B" &&
+      d.f1 != null && Number.isFinite(Number(d.f1)))
+    .sort((a, b) => Number(b.f1) - Number(a.f1));
+
+  const bestB = rankedB[0];
 
   const buttonStyle = active => ({
     border: "1px solid #cbd5e1",
@@ -327,7 +334,7 @@ export default function Dashboard({ givens }) {
         </p>
 
         <Card title="Shared Filters"
-          subtitle="All three visualisations use the same Malloy query.">
+          subtitle="Select an airline, origin airport or distance segment. All three charts update together. Clear all filters to restore the full test population.">
           <Controls>
             <Given name="PRED_AIRLINE" />
             <Given name="PRED_ORIGIN" />
@@ -343,7 +350,7 @@ export default function Dashboard({ givens }) {
         </Card>
 
         <Card title="Tooltip Design Experiment"
-          subtitle="Switch between two information designs across all frameworks.">
+          subtitle="Both user-testing participants preferred Design B. It is now the default; Design A remains available for comparison.">
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button style={buttonStyle(!rich)}
               onClick={() => setRich(false)}>
@@ -366,6 +373,18 @@ export default function Dashboard({ givens }) {
 
         {!loading && !data.length && <p>No eligible records.</p>}
 
+        {!loading && !error && bestB && (
+          <Card
+            title={`${bestB.segment} leads Model B with ${pct(bestB.f1)} F1`}
+            subtitle="Highest F1 among the currently selected distance segments.">
+            <p style={{ color: "#475569", lineHeight: 1.7 }}>
+              Based on {count(bestB.flights)} eligible flights in this segment.
+              F1 balances alert reliability and the ability to detect late arrivals.
+              Change the filters to explore how the leading segment varies.
+            </p>
+          </Card>
+        )}
+
         {!!data.length && (
           <>
             <div style={{
@@ -379,7 +398,7 @@ export default function Dashboard({ givens }) {
               </Card>
 
               <Card title="02 | React"
-                subtitle="Custom SVG with React state">
+                subtitle="Custom SVG with React state | Preferred by both test participants">
                 <ReactVersion data={data} rich={rich} />
               </Card>
 
