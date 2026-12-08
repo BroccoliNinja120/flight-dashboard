@@ -1,0 +1,17 @@
+##! experimental.givens
+
+import "../predictive_model.malloy"
+import "../predictive_givens.malloy"
+
+#" Compare visualisation frameworks using identical holdout data.
+# artifact { title="Vega-Lite Evaluation" }
+query: eval_vega is predictive_flights -> {
+  where:
+    airline_name ~ $PRED_AIRLINE,
+    Origin ~ $PRED_ORIGIN,
+    prediction_segment ~ $PRED_DISTANCE
+
+  nest:
+    performance_by_distance
+    overall_performance
+}

@@ -1,0 +1,17 @@
+##! experimental.givens
+
+import "../predictive_model.malloy"
+import "../predictive_givens.malloy"
+
+#" Compare visualisation frameworks using identical holdout data.
+# artifact { title="React SVG Evaluation" }
+query: eval_react is predictive_flights -> {
+  where:
+    airline_name ~ $PRED_AIRLINE,
+    Origin ~ $PRED_ORIGIN,
+    prediction_segment ~ $PRED_DISTANCE
+
+  nest:
+    performance_by_distance
+    overall_performance
+}

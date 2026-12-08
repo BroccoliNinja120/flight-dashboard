@@ -1,3 +1,4 @@
+##! experimental.access_modifiers
 ##" US Domestic Flight Performance (Jan–Jun 2024): Improved semantic model with clarified delay/cancellation denominators, safe numeric conversions, human-readable codes, and AI agent guidance.
 
 source: flights_raw is duckdb.table('https://blobs.duckdb.org/flight-data-partitioned/Year=2024/data_0.parquet') extend {
@@ -34,7 +35,7 @@ source: flights_raw is duckdb.table('https://blobs.duckdb.org/flight-data-partit
 #(agent) Cancellation & delay overlap: 1,707 cancelled flights have a recorded `departure_delay` (e.g., gate pushback before cancellation), and 1,015 of those have `departure_delay > 15`. Use `is_operated` (`Cancelled = 0`) or `operated_delayed_count` when excluding cancelled flights from delay analysis.
 #(agent) Delay averages: `avg_delay` and `avg_departure_delay` average signed `DepDelay` (negative = early departure) across flights with recorded delays; use `avg_departure_delay_minutes` for non-negative delay minutes (early = 0) and `avg_arrival_delay` for arrival delays.
 #(agent) Use `airline_name` alongside `airline`, `origin_city`/`origin_state` alongside `Origin`, and `cancellation_reason` alongside `CancellationCode`. Prefer `flight_month` over raw calendar integers and `distance_group_label` when finer distance granularity than `distance_band` is needed.
-source: flights is flights_raw -> {
+source: flights_base is flights_raw -> {
   select:
     #" Scheduled calendar date of the flight (2024-01-01 through 2024-06-30).
     FlightDate
@@ -438,6 +439,11 @@ source: flights is flights_raw -> {
       top_airports
       delay_by_distance
   }
+}
+
+source: flights is flights_base include {
+  public: *
+  internal: tail_number, flight_number
 }
 
 export { flights }
