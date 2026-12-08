@@ -256,6 +256,21 @@ nav button:focus-visible {
 }
 
 </style>
+<style id="navigation-cleanup">
+nav button::before {
+  display: none !important;
+  content: none !important;
+}
+
+nav button {
+  padding: 15px 18px;
+  font-size: 15px;
+}
+
+nav {
+  padding: 10px 3%;
+}
+</style>
 </head>
 
 <body>
@@ -447,7 +462,21 @@ function showPage(page) {
     if (!frames[page]) {
       const frame = document.createElement('iframe');
       frame.title = page.replaceAll('_', ' ');
-      frame.src = page + '.html';
+      frame.addEventListener('load', () => {
+  try {
+    const doc = frame.contentDocument;
+    if (!doc || !doc.head) return;
+
+    const style = doc.createElement('style');
+    style.id = 'embedded-navigation-fix';
+    style.textContent = 'nav.dash-nav { display: none !important; }';
+    doc.head.appendChild(style);
+  } catch (error) {
+    console.warn(error);
+  }
+});
+
+frame.src = page + '.html';
       view.appendChild(frame);
       frames[page] = frame;
     }
