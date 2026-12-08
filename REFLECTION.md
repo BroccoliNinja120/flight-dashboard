@@ -44,10 +44,31 @@ When asked about cancellation reasons, the original model returned raw codes; th
 
 Having previously used Power BI, I found it useful to understand how charts are built in code. I chose Vega-Lite for standard charts and React for layout, filters, KPI cards and the cost simulator. Plotly and custom SVG remain available for comparison using the same data.
 
-### 3. Dashboard design & A/B feedback
+### 3. Dashboard Design & A/B Feedback
+
+#### 3.1 Dashboard design principles
 
 My experience with operational reports influenced my use of a clear visual hierarchy. Applying Chapter 24’s STACK and CLARIFY principles, I placed key indicators prominently, used consistent blue and yellow for the two models and integrated four dashboards into a single portal. I removed duplicated navigation and preserved filter states between modules. The cost simulator also connects statistical results to a practical management decision.
 
-Both participants preferred the context-rich tooltip (Version B) and custom React SVG. The shipping sales professional valued timely information and intuitive presentation; the MBA student valued comparative metrics on hover and visual consistency. The former noticed airline volume first and incorrectly selected Medium as the highest-F1 segment; the latter noticed the headline KPIs and correctly selected Short. Navigation averaged 4.5/5 and chart clarity 4/5. The MBA student also requested clearer KPI definitions, global filters and CSV export.
+#### 3.2 User testing & A/B test results
 
-In response, I made Version B the default, added a filter-responsive leading-segment insight, explained predictive metrics and Malloy scoring, and added an overview user guide. I retained independent filters and did not add CSV export or deeper delay-cause analysis. The changes were published in commit 1330114. Feedback was collected through a questionnaire; I did not record a separate observed decision task or post-change retest. This project helped me move beyond reporting towards designing tools that support operational decisions.
+I collected questionnaire feedback from a COSCO Shipping Lines sales professional and a Gonzaga MBA student. Both preferred the context-rich tooltip (Version B) and custom React SVG. Navigation averaged 4.5/5, chart clarity 4/5, model comparison usefulness 4.5/5 and overall rating 4/5.
+
+| Feedback | Shipping sales professional | MBA student |
+| --- | --- | --- |
+| Navigation / clarity | 4/5 · 4/5 | 5/5 · 4/5 |
+| First noticed | Top 10 airlines by volume | Executive KPI cards |
+| Highest Model B F1 | Medium (incorrect) | Short (correct) |
+| Preferred design | B / React SVG | B / React SVG |
+| Reason | Timely, intuitive information | Comparative hover metrics; cohesive design |
+| Requested improvements | Delay drivers; more interaction | KPI definitions; global filters; CSV export |
+
+Questionnaire: [Google Forms – dashboard evaluation](https://docs.google.com/forms/d/e/1FAIpQLSfx8t_7I41KqBZ0UyxdUACqYynQzFjUceQVBrlHGxaKBt0_RQ/viewform)
+
+#### 3.3 Feedback-driven improvements
+
+In response, I made Version B the default, added a filter-responsive leading-segment insight, explained predictive metrics and Malloy scoring, and added an overview user guide. I retained independent filters and did not add CSV export or deeper delay-cause analysis. The changes were published in commit 1330114.
+
+#### 3.4 Testing limitations & personal reflection
+
+The questionnaire included a first-impression question, but I did not record a separately observed five-second test, decision task or post-change retest. With only two participants, the findings are directional rather than representative. This project helped me move beyond reporting towards designing tools that support operational decisions.
