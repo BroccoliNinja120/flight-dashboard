@@ -1,68 +1,470 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>US Domestic Flight Analytics</title>
-<link rel="stylesheet" href="./assets/site.css">
 
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+header {
+  background: #0f172a;
+  color: white;
+  padding: 30px 5%;
+  border-bottom: 5px solid #eab308;
+}
+
+header h1 {
+  margin: 0 0 10px;
+  font-size: 30px;
+}
+
+header p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 14px;
+}
+
+nav {
+  display: flex;
+  gap: 8px;
+  padding: 12px 5%;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  overflow-x: auto;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+nav button {
+  border: 0;
+  background: transparent;
+  color: #475569;
+  padding: 12px 18px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+nav button:hover {
+  background: #eff6ff;
+}
+
+nav button.active {
+  background: #2563eb;
+  color: white;
+}
+
+main {
+  max-width: 1500px;
+  margin: auto;
+  padding: 30px 5%;
+}
+
+h2 {
+  font-size: 23px;
+  margin: 0 0 14px;
+}
+
+.description {
+  color: #64748b;
+  line-height: 1.7;
+  font-size: 14px;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: 25px 0 35px;
+}
+
+.kpi {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #2563eb;
+  border-radius: 10px;
+  padding: 22px;
+}
+
+.kpi:nth-child(even) {
+  border-top-color: #eab308;
+}
+
+.kpi strong {
+  display: block;
+  font-size: 29px;
+  margin: 12px 0;
+}
+
+.kpi span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.module {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 26px;
+  transition: .2s;
+}
+
+.module:hover {
+  border-color: #2563eb;
+  box-shadow: 0 5px 18px #0f172a0d;
+}
+
+.module-number {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.module h3 {
+  margin: 14px 0;
+  font-size: 20px;
+}
+
+.module p {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.7;
+}
+
+.module button {
+  background: #2563eb;
+  color: white;
+  border: 0;
+  border-radius: 7px;
+  padding: 11px 18px;
+  margin-top: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.methodology {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-top: 30px;
+  padding: 26px;
+}
+
+#dashboard-view {
+  display: none;
+}
+
+iframe {
+  width: 100%;
+  height: calc(100vh - 190px);
+  min-height: 600px;
+  border: 0;
+  background: #f8fafc;
+}
+
+footer {
+  border-top: 1px solid #e2e8f0;
+  padding: 25px 5%;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media(max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media(max-width: 600px) {
+  .modules { grid-template-columns: 1fr; }
+  header h1 { font-size: 23px; }
+  .kpi strong { font-size: 23px; }
+}
+</style>
+<style id="navigation-upgrade">
+
+nav {
+  background: #1e293b;
+  padding: 14px 3%;
+  gap: 10px;
+  border-bottom: 3px solid #eab308;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15);
+}
+
+nav button {
+  flex: 1;
+  min-width: 145px;
+  background: #334155;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+  border-bottom: 4px solid transparent;
+  border-radius: 8px;
+  padding: 16px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background .2s;
+}
+
+nav button::before {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+nav button:nth-child(1)::before { content: "00"; }
+nav button:nth-child(2)::before { content: "01"; }
+nav button:nth-child(3)::before { content: "02"; }
+nav button:nth-child(4)::before { content: "03"; }
+nav button:nth-child(5)::before { content: "04"; }
+
+nav button:hover {
+  background: #475569;
+  color: white;
+}
+
+nav button.active {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+  border-bottom-color: #eab308;
+}
+
+nav button.active::before {
+  color: #fde047;
+}
+
+nav button:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+
+</style>
 </head>
+
 <body>
-<nav class="dash-nav"><a class="brand" href="./" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.2 12 3.5l9 6.7"/><path d="M5.2 8.9V20h13.6V8.9"/><path d="M9.6 20v-6.2h4.8V20"/></svg></a><div class="dash-pick" data-open="0"><button type="button" aria-haspopup="menu" aria-expanded="false" title="All datasets and dashboards"><span class="lbl">dashboards</span><svg class="chev" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="panel" role="menu"><div class="list"><div class="grp" data-open="1"><div class="kids"><a class="leaf" href="./ai_model_evaluation.html" title="Comparison of baseline and improved semantic models." data-find="  ai_model_evaluation ai semantic model evaluation">AI Semantic Model Evaluation</a><a class="leaf" href="./flight_performance.html" title="US domestic flight operations, delays, and cancellations across January–June 2024." data-find="  flight_performance us domestic flight performance (jan–jun 2024)">US Domestic Flight Performance (Jan–Jun 2024)</a><a class="leaf" href="./predictive_model_evaluation.html" title="Compare baseline and calibrated arrival delay prediction rules." data-find="  predictive_model_evaluation flight arrival delay - predictive model evaluation">Flight Arrival Delay - Predictive Model Evaluation</a><a class="leaf" href="./visualisation_comparison.html" title="Compare visualisation frameworks using identical holdout data." data-find="  visualisation_comparison visualisation framework comparison">Visualisation Framework Comparison</a></div></div></div></div></div></nav>
-<main class="index"><h1>US Domestic Flight Analytics</h1><ul><li><a href="./ai_model_evaluation.html"><strong>AI Semantic Model Evaluation</strong><span>Comparison of baseline and improved semantic models.</span></a></li><li><a href="./flight_performance.html"><strong>US Domestic Flight Performance (Jan–Jun 2024)</strong><span>US domestic flight operations, delays, and cancellations across January–June 2024.</span></a></li><li><a href="./predictive_model_evaluation.html"><strong>Flight Arrival Delay - Predictive Model Evaluation</strong><span>Compare baseline and calibrated arrival delay prediction rules.</span></a></li><li><a href="./visualisation_comparison.html"><strong>Visualisation Framework Comparison</strong><span>Compare visualisation frameworks using identical holdout data.</span></a></li></ul></main>
+
+<header>
+  <h1>US Domestic Flight Analytics</h1>
+  <p>Business Intelligence &amp; Predictive Analytics |
+     January - June 2024</p>
+</header>
+
+<nav>
+  <button data-page="overview" onclick="showPage('overview')">
+    Overview
+  </button>
+  <button data-page="flight_performance"
+    onclick="showPage('flight_performance')">
+    Flight Performance
+  </button>
+  <button data-page="ai_model_evaluation"
+    onclick="showPage('ai_model_evaluation')">
+    AI Semantic Evaluation
+  </button>
+  <button data-page="predictive_model_evaluation"
+    onclick="showPage('predictive_model_evaluation')">
+    Predictive Evaluation
+  </button>
+  <button data-page="visualisation_comparison"
+    onclick="showPage('visualisation_comparison')">
+    Visualisation Comparison
+  </button>
+</nav>
+
+<main id="overview">
+
+  <h2>Executive Overview</h2>
+
+  <p class="description">
+    An integrated analytics platform examining US domestic
+    flight performance, semantic model quality, arrival-delay
+    prediction and interactive visualisation design.
+  </p>
+
+  <section class="kpis">
+    <div class="kpi">
+      <span>Flight Records</span>
+      <strong>3,461,319</strong>
+      <span>January - June 2024</span>
+    </div>
+
+    <div class="kpi">
+      <span>AI Evaluation Score</span>
+      <strong>109 to 120</strong>
+      <span>Out of 120 points</span>
+    </div>
+
+    <div class="kpi">
+      <span>Predictive F1 Score</span>
+      <strong>83.39%</strong>
+      <span>Model B - June holdout</span>
+    </div>
+
+    <div class="kpi">
+      <span>Alert Workload Reduction</span>
+      <strong>10.98%</strong>
+      <span>Model B vs Model A</span>
+    </div>
+  </section>
+
+  <h2>Analytics Modules</h2>
+
+  <section class="modules">
+
+    <article class="module">
+      <div class="module-number">01 | DESCRIPTIVE ANALYTICS</div>
+      <h3>Flight Performance</h3>
+      <p>
+        Explore flight volumes, departure delays,
+        cancellations, airline performance and airport trends.
+      </p>
+      <button onclick="showPage('flight_performance')">
+        Explore Dashboard
+      </button>
+    </article>
+
+    <article class="module">
+      <div class="module-number">02 | SEMANTIC MODEL QUALITY</div>
+      <h3>AI Semantic Model Evaluation</h3>
+      <p>
+        Compare baseline and improved semantic models
+        across twelve analytical questions, scoring criteria
+        and query execution efficiency.
+      </p>
+      <button onclick="showPage('ai_model_evaluation')">
+        Explore Dashboard
+      </button>
+    </article>
+
+    <article class="module">
+      <div class="module-number">03 | PREDICTIVE ANALYTICS</div>
+      <h3>Predictive Model Evaluation</h3>
+      <p>
+        Compare arrival-delay classification rules,
+        segment-level performance, confusion matrices
+        and operational cost trade-offs.
+      </p>
+      <button onclick="showPage('predictive_model_evaluation')">
+        Explore Dashboard
+      </button>
+    </article>
+
+    <article class="module">
+      <div class="module-number">04 | VISUALISATION DESIGN</div>
+      <h3>Visualisation Framework Comparison</h3>
+      <p>
+        Compare Vega-Lite, custom React SVG and Plotly.js
+        using shared data, interactive filters and
+        alternative tooltip designs.
+      </p>
+      <button onclick="showPage('visualisation_comparison')">
+        Explore Dashboard
+      </button>
+    </article>
+
+  </section>
+
+  <section class="methodology">
+    <h2>Project Methodology</h2>
+    <p class="description">
+      Semantic models are implemented in Malloy.
+      Predictive classification rules are calibrated using
+      January-April training data and May validation data,
+      with June 2024 reserved for holdout evaluation.
+      Dashboard visualisations are implemented using
+      Vega-Lite, React SVG and Plotly.js.
+    </p>
+    <p class="description">
+      Overview KPIs are fixed summaries of the evaluated
+      dataset and benchmark results. Interactive filters
+      apply independently within each analytics module.
+      AI evaluation scores are recorded evaluator assessments,
+      not independently validated ground truth.
+    </p>
+  </section>
+
+</main>
+
+<section id="dashboard-view">
+  <iframe id="dashboard-frame" style="display:none"
+    title="Analytics Dashboard"></iframe>
+</section>
+
+<footer>
+  US Domestic Flight Analytics |
+  Gonzaga University | MS Business Analytics
+</footer>
+
 <script>
-(function(){
-  var p=document.querySelector('.dash-pick'); if(!p) return;
-  var btn=p.querySelector(':scope>button'), inp=p.querySelector('.filter input');
-  var grps=[].slice.call(p.querySelectorAll('.grp'));
-  var none=p.querySelector('.empty');
-  // How the page rendered: which branch holds the dashboard you are on. A
-  // cleared search restores this rather than whatever the search expanded.
-  var init=grps.map(function(g){return g.dataset.open==='1';});
-  function setOpen(g,on){
-    g.dataset.open=on?'1':'0';
-    var b=g.querySelector('.branch'); if(b) b.setAttribute('aria-expanded',on?'true':'false');
-  }
-  function openState(on){
-    p.dataset.open=on?'1':'0';
-    btn.setAttribute('aria-expanded',on?'true':'false');
-    if(!on&&inp){inp.value='';apply('');}
-    if(on&&inp){inp.focus();}
-  }
-  function apply(q){
-    q=q.trim().toLowerCase();
-    var hits=0;
-    grps.forEach(function(g,i){
-      var ds=g.dataset.ds||'', dsHit=!!q&&ds.indexOf(q)>=0;
-      var any=false;
-      [].slice.call(g.querySelectorAll('.leaf')).forEach(function(a){
-        var hit=!q||dsHit||(a.dataset.find||'').indexOf(q)>=0;
-        a.style.display=hit?'':'none'; if(hit){any=true;hits++;}
-      });
-      g.style.display=any?'':'none';
-      // While searching, everything that survived is open; with the box empty,
-      // back to how the page rendered.
-      setOpen(g,q?any:init[i]);
-    });
-    if(none) none.hidden=!q||hits>0;
-  }
-  btn.addEventListener('click',function(e){e.stopPropagation();openState(p.dataset.open!=='1');});
-  grps.forEach(function(g){
-    var b=g.querySelector('.branch'); if(!b) return;
-    b.addEventListener('click',function(e){
-      e.stopPropagation();
-      setOpen(g,g.dataset.open!=='1');
-    });
+const pages = [
+  'overview',
+  'flight_performance',
+  'ai_model_evaluation',
+  'predictive_model_evaluation',
+  'visualisation_comparison'
+];
+
+const frames = {};
+
+function showPage(page) {
+  if (!pages.includes(page)) page = 'overview';
+
+  const overview = document.getElementById('overview');
+  const view = document.getElementById('dashboard-view');
+
+  document.querySelectorAll('nav button').forEach(button => {
+    button.classList.toggle('active', button.dataset.page === page);
   });
-  if(inp){inp.addEventListener('input',function(){apply(inp.value);});
-          inp.addEventListener('click',function(e){e.stopPropagation();});}
-  // Chrome inside the panel is not a dismissal — padding and the filter row's
-  // margin used to bubble to the document handler and close the menu.
-  var panel=p.querySelector('.panel');
-  if(panel) panel.addEventListener('click',function(e){e.stopPropagation();});
-  document.addEventListener('click',function(){ if(p.dataset.open==='1') openState(false); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape') openState(false); });
-})();
+
+  Object.values(frames).forEach(frame => {
+    frame.style.display = 'none';
+  });
+
+  if (page === 'overview') {
+    overview.style.display = 'block';
+    view.style.display = 'none';
+  } else {
+    overview.style.display = 'none';
+    view.style.display = 'block';
+
+    if (!frames[page]) {
+      const frame = document.createElement('iframe');
+      frame.title = page.replaceAll('_', ' ');
+      frame.src = page + '.html';
+      view.appendChild(frame);
+      frames[page] = frame;
+    }
+
+    frames[page].style.display = 'block';
+  }
+
+  history.replaceState(null, '', '#' + page);
+  window.scrollTo(0, 0);
+}
+
+showPage(location.hash.slice(1) || 'overview');
+
+window.addEventListener('hashchange', () => {
+  showPage(location.hash.slice(1));
+});
 </script>
+
 </body>
 </html>
