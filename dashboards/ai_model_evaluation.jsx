@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { useQuery, VegaChart } from "@malloyyo/dashboard";
 
-const A = "#94a3b8";
-const B = "#2563eb";
+const A = "#2563eb";
+const B = "#eab308";
 
 const valid = n =>
   n !== null && n !== undefined && Number.isFinite(Number(n));
@@ -169,6 +169,42 @@ const CSS = `
   font-size: 30px;
   font-weight: 750;
 }
+.ai-answer {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid #2563eb;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.ai-answer h4,
+.ai-insight h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.ai-answer p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #1e293b;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ai-insight {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 18px;
+  margin-top: 20px;
+}
+
+.ai-insight p {
+  margin: 0;
+  white-space: pre-wrap;
+}
 .ai-error {
   background: #fef2f2;
   color: #b91c1c;
@@ -332,6 +368,13 @@ function Evidence({ row, model }) {
         Status: {row?.execution_status || "—"}
       </p>
 
+      <div className="ai-answer"
+        style={{ borderLeftColor: color }}>
+        <h4>Direct Answer</h4>
+        <p>
+          {row?.direct_answer || "No reconstructed answer available."}
+        </p>
+      </div>
       <Table
         columns={[
           ["criterion", "Criterion"],
@@ -677,7 +720,7 @@ export default function Dashboard({ givens }) {
         </Card>
 
         <Card title="Interactive Evaluation Evidence"
-          subtitle="Inspect the scoring rationale for each question.">
+          subtitle="Compare direct answers, scoring criteria, query evidence and model-specific insights.">
 
           <select className="ai-select"
             value={selectedId || ""}
@@ -700,6 +743,19 @@ export default function Dashboard({ givens }) {
             <Evidence row={selectedA} model="Model A" />
             <Evidence row={selectedB} model="Model B" />
           </div>
+          <div className="ai-insight">
+            <h4>Comparative Insight</h4>
+            <p className="ai-note">
+              {selectedB?.comparative_insight ||
+               selectedA?.comparative_insight ||
+               "No comparative insight available."}
+            </p>
+          </div>
+
+          <p className="ai-subtitle" style={{ marginTop: 12 }}>
+            Direct answers are reconstructed from recorded evaluation
+            evidence and are not verbatim AI response transcripts.
+          </p>
         </Card>
 
         <h2 className="ai-section">04 | Semantic Model Improvements</h2>
@@ -830,7 +886,7 @@ export default function Dashboard({ givens }) {
                 human-validated ground truth.
               </p>
               <p>
-                A perfect score on this benchmark does not
+                Direct answers are reconstructed from recorded evidence rather than original response transcripts. Scores remain unchanged from the initial AI evaluation. A perfect score on this benchmark does not
                 guarantee accuracy on unseen analytical questions.
               </p>
               <p>

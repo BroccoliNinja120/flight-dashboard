@@ -97,6 +97,8 @@ source: evaluation is duckdb.table('https://broccolininja120.github.io/flight-da
       question
       execution_status
       evaluation_notes
+      direct_answer
+      comparative_insight
       numerical_accuracy
       metric_selection
       query_validity

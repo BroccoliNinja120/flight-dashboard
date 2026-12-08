@@ -1,5 +1,5 @@
 globalThis.process||={env:{},platform:'browser',versions:{},argv:[],cwd:()=>'/'};
-import{b as B,c as re,e as U,f as k,g as G,i as C,j as H,k as q,l as V}from"./chunk-QK36LCDQ.js";var $=B(re());var e=B(U()),W="#94a3b8",T="#2563eb",f=t=>t!=null&&Number.isFinite(Number(t)),w=t=>f(t)?Number(t):null,_=t=>f(t)?Number(t).toLocaleString("en-US",{maximumFractionDigits:0}):"\u2014",p=t=>f(t)?`${(Number(t)*100).toFixed(2)}%`:"\u2014",z=t=>f(t)?`${Number(t)>0?"+":""}${(Number(t)*100).toFixed(2)} pp`:"\u2014",K=t=>f(t)?Number(t).toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}):"\u2014",ie=`
+import{b as B,c as re,e as U,f as k,g as G,i as C,j as H,k as q,l as V}from"./chunk-QK36LCDQ.js";var $=B(re());var e=B(U()),W="#2563eb",T="#eab308",f=t=>t!=null&&Number.isFinite(Number(t)),w=t=>f(t)?Number(t):null,_=t=>f(t)?Number(t).toLocaleString("en-US",{maximumFractionDigits:0}):"\u2014",p=t=>f(t)?`${(Number(t)*100).toFixed(2)}%`:"\u2014",z=t=>f(t)?`${Number(t)>0?"+":""}${(Number(t)*100).toFixed(2)} pp`:"\u2014",K=t=>f(t)?Number(t).toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}):"\u2014",ie=`
 .pred-page {
   background: #f8fafc;
   color: #0f172a;

@@ -7,8 +7,8 @@ import {
   VegaChart
 } from "@malloyyo/dashboard";
 
-const A = "#94a3b8";
-const B = "#2563eb";
+const A = "#2563eb";
+const B = "#eab308";
 
 const valid = n => n !== null && n !== undefined && Number.isFinite(Number(n));
 

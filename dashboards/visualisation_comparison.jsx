@@ -5,8 +5,8 @@ import {
 import Plotly from "plotly.js-dist-min";
 
 const COLORS = {
-  "Model A": "#94a3b8",
-  "Model B": "#2563eb"
+  "Model A": "#2563eb",
+  "Model B": "#eab308"
 };
 
 const ORDER = ["Short", "Medium", "Long"];
