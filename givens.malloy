@@ -1,5 +1,5 @@
 ##! experimental.givens
-import "flights.malloy"
+import "model_after.malloy"
 
 given:
   # label="Airline" control=select suggest { query=airline_suggest dimension=airline }

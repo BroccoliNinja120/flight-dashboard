@@ -1,0 +1,14 @@
+import "../evaluation.malloy"
+
+#" Comparison of baseline and improved semantic models.
+# artifact { title="AI Semantic Model Evaluation" }
+query: ai_model_evaluation is evaluation -> {
+  nest:
+    model_summary
+    score_by_part
+    attempts_by_model
+    failures_by_model
+    criteria_comparison
+    question_comparison
+    question_evidence
+}

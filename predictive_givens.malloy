@@ -1,0 +1,36 @@
+##! experimental.givens
+
+import "predictive_model.malloy"
+
+given:
+  # label="Airline" control=select suggest { query=prediction_airline_suggest dimension=airline_name }
+  PRED_AIRLINE :: filter<string> is f''
+
+  # label="Origin Airport" control=multiselect suggest { query=prediction_origin_suggest dimension=Origin }
+  PRED_ORIGIN :: filter<string> is f''
+
+  # label="Distance Segment" control=multiselect suggest { query=prediction_distance_suggest dimension=prediction_segment }
+  PRED_DISTANCE :: filter<string> is f''
+
+#" Airlines available in the June holdout population.
+query: prediction_airline_suggest is predictive_flights -> {
+  group_by: airline_name
+  order_by: airline_name asc
+  limit: 500
+}
+
+#" Origin airports available for the selected airline and distance.
+query: prediction_origin_suggest is predictive_flights -> {
+  where:
+    airline_name ~ $PRED_AIRLINE,
+    prediction_segment ~ $PRED_DISTANCE
+  group_by: Origin
+  order_by: Origin asc
+  limit: 500
+}
+
+#" Distance segments available in the holdout population.
+query: prediction_distance_suggest is predictive_flights -> {
+  group_by: prediction_segment
+  order_by: prediction_segment asc
+}

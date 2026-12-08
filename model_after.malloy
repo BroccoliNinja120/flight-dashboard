@@ -1,0 +1,443 @@
+##" US Domestic Flight Performance (Jan–Jun 2024): Improved semantic model with clarified delay/cancellation denominators, safe numeric conversions, human-readable codes, and AI agent guidance.
+
+source: flights_raw is duckdb.table('https://blobs.duckdb.org/flight-data-partitioned/Year=2024/data_0.parquet') extend {
+  dimension:
+    _air_time_minutes is
+      pick trim(AirTime)::number when AirTime is not null and trim(AirTime) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _taxi_out_minutes is
+      pick trim(TaxiOut)::number when TaxiOut is not null and trim(TaxiOut) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _taxi_in_minutes is
+      pick trim(TaxiIn)::number when TaxiIn is not null and trim(TaxiIn) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _carrier_delay_minutes is
+      pick trim(CarrierDelay)::number when CarrierDelay is not null and trim(CarrierDelay) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _weather_delay_minutes is
+      pick trim(WeatherDelay)::number when WeatherDelay is not null and trim(WeatherDelay) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _nas_delay_minutes is
+      pick trim(NASDelay)::number when NASDelay is not null and trim(NASDelay) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _security_delay_minutes is
+      pick trim(SecurityDelay)::number when SecurityDelay is not null and trim(SecurityDelay) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+    _late_aircraft_delay_minutes is
+      pick trim(LateAircraftDelay)::number when LateAircraftDelay is not null and trim(LateAircraftDelay) ~ r'^-?[0-9]+(\.[0-9]+)?$'
+      else null
+}
+
+#" US domestic flight operations, delays, and cancellations (Jan–Jun 2024) at one row per scheduled flight segment.
+#(agent) Grain & scope: one row per scheduled US domestic flight segment from 2024-01-01 to 2024-06-30 (3,461,319 rows total), including cancelled (48,666) and diverted (9,188) flights.
+#(agent) Delay rate definitions: `pct_delayed` divides `departure_delay > 15` by ALL `flight_count` (scheduled flights, 20.74%) to match legacy dashboard KPIs; `pct_delayed_recorded` divides by `recorded_departure_count` (flights with non-null `departure_delay`, 21.03%); `pct_delayed_15_plus_recorded` uses `departure_delay >= 15` (matching BTS `DepDel15`, 21.71%); `pct_operated_delayed` excludes cancelled flights from both numerator and denominator (21.01%). State which definition you use.
+#(agent) Cancellation & delay overlap: 1,707 cancelled flights have a recorded `departure_delay` (e.g., gate pushback before cancellation), and 1,015 of those have `departure_delay > 15`. Use `is_operated` (`Cancelled = 0`) or `operated_delayed_count` when excluding cancelled flights from delay analysis.
+#(agent) Delay averages: `avg_delay` and `avg_departure_delay` average signed `DepDelay` (negative = early departure) across flights with recorded delays; use `avg_departure_delay_minutes` for non-negative delay minutes (early = 0) and `avg_arrival_delay` for arrival delays.
+#(agent) Use `airline_name` alongside `airline`, `origin_city`/`origin_state` alongside `Origin`, and `cancellation_reason` alongside `CancellationCode`. Prefer `flight_month` over raw calendar integers and `distance_group_label` when finer distance granularity than `distance_band` is needed.
+source: flights is flights_raw -> {
+  select:
+    #" Scheduled calendar date of the flight (2024-01-01 through 2024-06-30).
+    FlightDate
+    #" Day of the month (1 to 31).
+    DayofMonth
+    #" Numeric day of week (1 = Monday through 7 = Sunday); see `day_of_week_name` for labels.
+    DayOfWeek
+    #" Scheduled departure hour block in local time (e.g., '0800-0859').
+    DepTimeBlk
+    #" Scheduled arrival hour block in local time (e.g., '1000-1059').
+    ArrTimeBlk
+    #" Two-letter IATA/DOT reporting carrier code (`Reporting_Airline`); see `airline_name` for full carrier name.
+    airline is Reporting_Airline
+    #" Flight number assigned by the reporting airline.
+    flight_number is Flight_Number_Reporting_Airline
+    #" Aircraft registration tail number (null when unrecorded).
+    tail_number is Tail_Number
+    #" Three-letter IATA origin airport code.
+    Origin
+    #" Origin city and state name (e.g., 'Aspen, CO').
+    origin_city is OriginCityName
+    #" Two-letter origin US state or territory postal code.
+    origin_state is OriginState
+    #" Full origin US state or territory name.
+    origin_state_name is OriginStateName
+    #" Three-letter IATA destination airport code.
+    Dest
+    #" Destination city and state name.
+    dest_city is DestCityName
+    #" Two-letter destination US state or territory postal code.
+    dest_state is DestState
+    #" Full destination US state or territory name.
+    dest_state_name is DestStateName
+    #" Great-circle flight distance between origin and destination in miles (31 to 5,095).
+    Distance
+    #" BTS 250-mile distance group from 1 (<250 mi) to 11 (2,500+ mi); see `distance_group_label`.
+    DistanceGroup
+    #" Scheduled gate-to-gate elapsed duration in minutes.
+    scheduled_elapsed_minutes is CRSElapsedTime
+    #" Actual gate-to-gate elapsed duration in minutes (null for cancelled or diverted flights).
+    actual_elapsed_minutes is ActualElapsedTime
+    #" Airborne flight time in minutes, safely parsed from raw text (null if missing or invalid).
+    air_time_minutes is _air_time_minutes
+    #" Taxi-out duration from gate to wheels-off in minutes, safely parsed from raw text.
+    taxi_out_minutes is _taxi_out_minutes
+    #" Taxi-in duration from wheels-on to gate in minutes, safely parsed from raw text.
+    taxi_in_minutes is _taxi_in_minutes
+    #" Signed departure delay in minutes (`DepDelay`); negative values indicate early departure, null when unrecorded.
+    departure_delay is DepDelay
+    #" Non-negative departure delay in minutes (`DepDelayMinutes`); early departures are floored at 0.
+    departure_delay_minutes is DepDelayMinutes
+    #" BTS indicator equal to 1 when `departure_delay >= 15` minutes, 0 otherwise, or null if unrecorded.
+    DepDel15
+    #" Signed arrival delay in minutes (`ArrDelay`); negative values indicate early arrival, null if cancelled/diverted.
+    arrival_delay is ArrDelay
+    #" Non-negative arrival delay in minutes (`ArrDelayMinutes`); early arrivals are floored at 0.
+    arrival_delay_minutes is ArrDelayMinutes
+    #" BTS indicator equal to 1 when `arrival_delay >= 15` minutes, 0 otherwise, or null if unrecorded.
+    ArrDel15
+    #" Carrier-attributed arrival delay in minutes, safely parsed from raw text (populated primarily for delayed arrivals).
+    carrier_delay_minutes is _carrier_delay_minutes
+    #" Weather-attributed arrival delay in minutes, safely parsed from raw text.
+    weather_delay_minutes is _weather_delay_minutes
+    #" National Aviation System (NAS) arrival delay in minutes, safely parsed from raw text.
+    nas_delay_minutes is _nas_delay_minutes
+    #" Security-attributed arrival delay in minutes, safely parsed from raw text.
+    security_delay_minutes is _security_delay_minutes
+    #" Late-aircraft arrival delay in minutes, safely parsed from raw text.
+    late_aircraft_delay_minutes is _late_aircraft_delay_minutes
+    #" Raw cancellation flag: 1 = cancelled, 0 = not cancelled.
+    Cancelled
+    #" BTS cancellation reason code ('A'=Carrier, 'B'=Weather, 'C'=NAS, 'D'=Security), null when not cancelled.
+    CancellationCode
+    #" Raw diversion flag: 1 = diverted, 0 = not diverted.
+    Diverted
+} extend {
+  dimension:
+    #" Calendar month of the flight date (month-truncated date).
+    flight_month is FlightDate.month
+    #" Day of week name derived from `DayOfWeek` (1 = Monday through 7 = Sunday).
+    day_of_week_name is DayOfWeek ?
+      pick 'Monday' when 1
+      pick 'Tuesday' when 2
+      pick 'Wednesday' when 3
+      pick 'Thursday' when 4
+      pick 'Friday' when 5
+      pick 'Saturday' when 6
+      pick 'Sunday' when 7
+      else null
+    #" Full reporting airline name mapped from BTS carrier code; falls back to code if unseen.
+    airline_name is airline ?
+      pick 'Endeavor Air' when '9E'
+      pick 'American Airlines' when 'AA'
+      pick 'Alaska Airlines' when 'AS'
+      pick 'JetBlue Airways' when 'B6'
+      pick 'Delta Air Lines' when 'DL'
+      pick 'Frontier Airlines' when 'F9'
+      pick 'Allegiant Air' when 'G4'
+      pick 'Hawaiian Airlines' when 'HA'
+      pick 'Envoy Air' when 'MQ'
+      pick 'Spirit Airlines' when 'NK'
+      pick 'PSA Airlines' when 'OH'
+      pick 'SkyWest Airlines' when 'OO'
+      pick 'United Airlines' when 'UA'
+      pick 'Southwest Airlines' when 'WN'
+      pick 'Republic Airline' when 'YX'
+      else airline
+    #" Airport-pair route code in 'ORIGIN-DEST' format.
+    route is concat(Origin, '-', Dest)
+    #" Human-readable BTS cancellation reason ('Carrier', 'Weather', 'National Air System', 'Security', or 'Not Cancelled').
+    cancellation_reason is
+      pick 'Not Cancelled' when Cancelled = 0
+      else CancellationCode ?
+        pick 'Carrier' when 'A'
+        pick 'Weather' when 'B'
+        pick 'National Air System' when 'C'
+        pick 'Security' when 'D'
+        else 'Unknown'
+    #" Coarse flight distance band: '<500', '500–1499', and '1500+' miles.
+    distance_band is Distance ?
+      pick '1. Under 500 miles' when < 500
+      pick '2. 500–1499 miles' when < 1500
+      else '3. 1500+ miles'
+    #" Fine-grained 250-mile distance bucket label aligned with BTS `DistanceGroup` (1–11).
+    distance_group_label is DistanceGroup ?
+      pick '01. Under 250 miles' when 1
+      pick '02. 250–499 miles' when 2
+      pick '03. 500–749 miles' when 3
+      pick '04. 750–999 miles' when 4
+      pick '05. 1,000–1,249 miles' when 5
+      pick '06. 1,250–1,499 miles' when 6
+      pick '07. 1,500–1,749 miles' when 7
+      pick '08. 1,750–1,999 miles' when 8
+      pick '09. 2,000–2,249 miles' when 9
+      pick '10. 2,250–2,499 miles' when 10
+      else '11. 2,500+ miles'
+    #" True for a recorded departure delay strictly greater than 15 minutes (`departure_delay > 15`).
+    is_delayed is departure_delay > 15
+    #" True for a recorded departure delay of at least 15 minutes (`departure_delay >= 15`), matching BTS `DepDel15 = 1`.
+    is_delayed_15_plus is departure_delay >= 15
+    #" True when the cancellation indicator equals 1.
+    is_cancelled is Cancelled = 1
+    #" True when the diversion indicator equals 1.
+    is_diverted is Diverted = 1
+    #" True when the flight was not cancelled (`Cancelled = 0`).
+    is_operated is Cancelled = 0
+    #" True when the flight was neither cancelled nor diverted (`Cancelled = 0 and Diverted = 0`).
+    is_completed is Cancelled = 0 and Diverted = 0
+    #" True when a departure delay value (`DepDelay`) is recorded (non-null).
+    has_delay_record is departure_delay is not null
+    #" True for cancelled flights that still recorded a departure delay (e.g., returned to gate before cancellation).
+    is_cancelled_with_delay_record is is_cancelled and has_delay_record
+    #" True for non-cancelled flights departing strictly more than 15 minutes late.
+    is_operated_delayed is is_operated and is_delayed
+    #" True for non-cancelled flights departing at least 15 minutes late (`departure_delay >= 15`).
+    is_operated_delayed_15_plus is is_operated and is_delayed_15_plus
+
+  measure:
+    #" Total scheduled flight records (includes operated, cancelled, and diverted flights).
+    #(agent) Equivalent to `scheduled_flight_count`; includes 48,666 cancelled flights. Inside filtered views, prefer explicit `recorded_departure_count` or `operated_flight_count` when applicable.
+    # number="#,##0"
+    flight_count is count()
+    #" Explicit alias for `flight_count`: all scheduled flight records (operated + cancelled).
+    # number="#,##0"
+    scheduled_flight_count is count()
+    #" Non-cancelled flight records (`Cancelled = 0`), including diverted flights.
+    # number="#,##0"
+    operated_flight_count is count() { where: is_operated }
+    #" Flight records with a non-null departure delay (`DepDelay is not null`), including 1,707 cancelled flights with recorded pushback delays.
+    # number="#,##0"
+    recorded_departure_count is count() { where: has_delay_record }
+    #" Completed flights that were neither cancelled nor diverted (`Cancelled = 0 and Diverted = 0`).
+    # number="#,##0"
+    completed_flight_count is count() { where: is_completed }
+    #" Number of flights diverted (`Diverted = 1`).
+    # number="#,##0"
+    diverted_count is count() { where: is_diverted }
+    #" Number of records marked cancelled (`Cancelled = 1`).
+    # number="#,##0"
+    cancelled_count is count() { where: is_cancelled }
+    #" Cancelled flights that still recorded a non-null departure delay.
+    # number="#,##0"
+    cancelled_with_delay_record_count is count() { where: is_cancelled_with_delay_record }
+    #" Cancelled flights that recorded a departure delay > 15 minutes (overlap counted in both `cancelled_count` and `delayed_count`).
+    # number="#,##0"
+    cancelled_and_delayed_count is count() { where: is_cancelled and is_delayed }
+    #" Mean recorded signed departure delay in minutes (`DepDelay`); negative values indicate early departures.
+    #(agent) Same calculation as `avg_departure_delay`. Computed over non-null `departure_delay` records only.
+    # number="#,##0.0"
+    avg_delay is departure_delay.avg()
+    #" Mean recorded signed departure delay in minutes (`DepDelay`); explicit synonym for `avg_delay`.
+    # number="#,##0.0"
+    avg_departure_delay is departure_delay.avg()
+    #" Mean non-negative departure delay in minutes (`DepDelayMinutes`); early departures are treated as 0.
+    # number="#,##0.0"
+    avg_departure_delay_minutes is departure_delay_minutes.avg()
+    #" Mean signed arrival delay in minutes (`ArrDelay`); negative values indicate early arrival.
+    # number="#,##0.0"
+    avg_arrival_delay is arrival_delay.avg()
+    #" Mean non-negative arrival delay in minutes (`ArrDelayMinutes`); early arrivals are treated as 0.
+    # number="#,##0.0"
+    avg_arrival_delay_minutes is arrival_delay_minutes.avg()
+    #" Number of flights with recorded departure delay > 15 minutes (legacy definition; includes 1,015 cancelled flights).
+    # number="#,##0"
+    delayed_count is count() { where: is_delayed }
+    #" Number of flights with recorded departure delay >= 15 minutes (matches BTS `DepDel15 = 1`).
+    # number="#,##0"
+    delayed_15_plus_count is count() { where: is_delayed_15_plus }
+    #" Non-cancelled flights with recorded departure delay > 15 minutes (excludes cancelled overlap).
+    # number="#,##0"
+    operated_delayed_count is count() { where: is_operated_delayed }
+    #" Non-cancelled flights with recorded departure delay >= 15 minutes (BTS threshold without cancelled overlap).
+    # number="#,##0"
+    operated_delayed_15_plus_count is count() { where: is_operated_delayed_15_plus }
+    #" Legacy departure delay rate: flights with `departure_delay > 15` divided by ALL scheduled flights (`delayed_count / flight_count`).
+    #(agent) Denominator includes cancelled/null-delay flights. Use `pct_delayed_recorded` for rate among recorded departures, or `pct_delayed_15_plus_recorded` for BTS `>=15 min` standard.
+    # percent
+    pct_delayed is delayed_count / flight_count
+    #" Explicit alias for `pct_delayed`: `departure_delay > 15` divided by all scheduled flights.
+    # percent
+    pct_delayed_scheduled is delayed_count / scheduled_flight_count
+    #" Departure delay rate (>15 min) among flights with recorded departure delays (`delayed_count / recorded_departure_count`).
+    # percent
+    pct_delayed_recorded is delayed_count / recorded_departure_count
+    #" Departure delay rate (>=15 min, BTS `DepDel15` threshold) divided by all scheduled flights.
+    # percent
+    pct_delayed_15_plus_scheduled is delayed_15_plus_count / scheduled_flight_count
+    #" Departure delay rate (>=15 min, BTS `DepDel15` threshold) among flights with recorded departure delays.
+    # percent
+    pct_delayed_15_plus_recorded is delayed_15_plus_count / recorded_departure_count
+    #" Departure delay rate (>15 min) among non-cancelled operated flights (`operated_delayed_count / operated_flight_count`).
+    # percent
+    pct_operated_delayed is operated_delayed_count / operated_flight_count
+    #" Cancelled flights divided by all scheduled flight records (`cancelled_count / flight_count`).
+    # percent
+    pct_cancelled is cancelled_count / flight_count
+    #" Diverted flights divided by all scheduled flight records (`diverted_count / scheduled_flight_count`).
+    # percent
+    pct_diverted is diverted_count / scheduled_flight_count
+    #" Mean airborne flight time in minutes across flights with valid numeric `AirTime`.
+    # number="#,##0.0"
+    avg_air_time_minutes is air_time_minutes.avg()
+    #" Mean taxi-out time in minutes across flights with valid numeric `TaxiOut`.
+    # number="#,##0.0"
+    avg_taxi_out_minutes is taxi_out_minutes.avg()
+    #" Mean taxi-in time in minutes across flights with valid numeric `TaxiIn`.
+    # number="#,##0.0"
+    avg_taxi_in_minutes is taxi_in_minutes.avg()
+    #" Mean carrier-attributed delay minutes (computed across records with non-null numeric `CarrierDelay`).
+    # number="#,##0.0"
+    avg_carrier_delay_minutes is carrier_delay_minutes.avg()
+    #" Mean weather-attributed delay minutes (computed across records with non-null numeric `WeatherDelay`).
+    # number="#,##0.0"
+    avg_weather_delay_minutes is weather_delay_minutes.avg()
+    #" Mean NAS-attributed delay minutes (computed across records with non-null numeric `NASDelay`).
+    # number="#,##0.0"
+    avg_nas_delay_minutes is nas_delay_minutes.avg()
+    #" Mean security-attributed delay minutes (computed across records with non-null numeric `SecurityDelay`).
+    # number="#,##0.0"
+    avg_security_delay_minutes is security_delay_minutes.avg()
+    #" Mean late-aircraft-attributed delay minutes (computed across records with non-null numeric `LateAircraftDelay`).
+    # number="#,##0.0"
+    avg_late_aircraft_delay_minutes is late_aircraft_delay_minutes.avg()
+
+  #" Top 10 airlines by total scheduled flight volume with carrier names, delay rates, and cancellation rates.
+  # bar_chart
+  view: by_airline is {
+    group_by: airline, airline_name
+    aggregate:
+      flight_count
+      operated_flight_count
+      pct_delayed
+      pct_delayed_recorded
+      pct_cancelled
+      avg_departure_delay
+    order_by: flight_count desc
+    limit: 10
+  }
+
+  #" All 15 reporting airlines ranked highest to lowest by departure delay rate over recorded departures (`pct_delayed_recorded`).
+  # bar_chart
+  view: airline_delay_ranking is {
+    group_by: airline, airline_name
+    aggregate:
+      pct_delayed_recorded
+      pct_delayed
+      pct_delayed_15_plus_recorded
+      avg_departure_delay
+      pct_cancelled
+      flight_count
+      recorded_departure_count
+    order_by: pct_delayed_recorded desc
+  }
+
+  #" Monthly scheduled flight volume, operated flights, cancellations, and cancellation rate ordered chronologically.
+  # line_chart
+  view: monthly_volume is {
+    group_by: flight_month
+    aggregate:
+      flight_count
+      operated_flight_count
+      cancelled_count
+      pct_cancelled
+    order_by: flight_month asc
+  }
+
+  #" Monthly average departure delay (signed and non-negative) and delay rates ordered chronologically.
+  # line_chart
+  view: monthly_delay is {
+    group_by: flight_month
+    aggregate:
+      avg_delay
+      avg_departure_delay_minutes
+      pct_delayed
+      pct_delayed_recorded
+      flight_count
+    order_by: flight_month asc
+  }
+
+  #" Top 10 busiest origin airports by scheduled flight volume with city/state labels and delay metrics.
+  # bar_chart
+  view: top_airports is {
+    group_by: Origin, origin_city, origin_state
+    aggregate:
+      flight_count
+      pct_delayed_recorded
+      avg_departure_delay
+    order_by: flight_count desc
+    limit: 10
+  }
+
+  #" Departure delay rate and average delay across coarse distance bands (<500, 500–1499, 1500+ miles).
+  # bar_chart
+  view: delay_by_distance is {
+    group_by: distance_band
+    aggregate:
+      pct_delayed
+      pct_delayed_recorded
+      avg_departure_delay
+      delayed_count
+      flight_count
+    order_by: distance_band asc
+  }
+
+  #" Departure delay rate and average delay across fine-grained 250-mile BTS distance groups (1–11).
+  # bar_chart
+  view: delay_by_distance_group is {
+    group_by: DistanceGroup, distance_group_label
+    aggregate:
+      pct_delayed
+      pct_delayed_recorded
+      avg_departure_delay
+      flight_count
+    order_by: DistanceGroup asc
+  }
+
+  #" Top 10 origin airports by average departure delay among airports with at least 1,000 flights having recorded departure delays.
+  #(agent) Filters to `has_delay_record` and uses `recorded_departure_count >= 1000` so the flight count column unambiguously represents recorded departures rather than total scheduled flights.
+  # bar_chart
+  view: airport_delay is {
+    where: has_delay_record
+    group_by: Origin, origin_city, origin_state
+    aggregate:
+      recorded_departure_count
+      delayed_count
+      pct_delayed_recorded
+      avg_delay
+    having: recorded_departure_count >= 1000
+    order_by: avg_delay desc
+    limit: 10
+  }
+
+  #" Cancelled flights broken down by BTS cancellation reason (`Carrier`, `Weather`, `National Air System`, `Security`).
+  # bar_chart
+  view: cancellation_breakdown is {
+    where: is_cancelled
+    group_by: CancellationCode, cancellation_reason
+    aggregate:
+      cancelled_count
+      pct_of_cancelled is cancelled_count / all(cancelled_count)
+      cancelled_with_delay_record_count
+    order_by: cancelled_count desc
+  }
+
+  #" Overall US domestic network flight performance summary with nested monthly, airline, airport, and distance breakdowns (renamed from misleading `airline_report`).
+  # dashboard
+  view: network_performance_report is {
+    aggregate:
+      flight_count
+      operated_flight_count
+      recorded_departure_count
+      avg_delay
+      pct_delayed
+      pct_delayed_recorded
+      pct_cancelled
+      pct_diverted
+    nest:
+      monthly_volume
+      monthly_delay
+      airline_delay_ranking
+      top_airports
+      delay_by_distance
+  }
+}
+
+export { flights }

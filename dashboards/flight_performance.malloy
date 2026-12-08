@@ -1,5 +1,5 @@
 ##! experimental.givens
-import "../flights.malloy"
+import "../model_after.malloy"
 import "../givens.malloy"
 
 #" US domestic flight operations, delays, and cancellations across January–June 2024.

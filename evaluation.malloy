@@ -1,0 +1,110 @@
+#" A/B evaluation of baseline and improved semantic models.
+#" Each row represents one question evaluated against one model.
+source: evaluation is duckdb.table('evaluation/evaluation_results.csv') extend {
+
+  dimension:
+    model_name is model
+    question_part is part
+    is_successful is execution_status = 'success'
+
+  measure:
+    question_count is count()
+
+    successful_questions is count() {
+      where: is_successful
+    }
+
+    score_sum is total_score.sum()
+    average_score is total_score.avg()
+    maximum_score is count() * 10
+
+    # percent
+    score_rate is score_sum / maximum_score
+
+    # percent
+    success_rate is successful_questions / question_count
+
+    total_attempts is query_attempts.sum()
+    total_failures is failed_attempts.sum()
+    average_attempts is query_attempts.avg()
+
+    avg_numerical_accuracy is numerical_accuracy.avg()
+    avg_metric_selection is metric_selection.avg()
+    avg_query_validity is query_validity.avg()
+    avg_business_interpretation is business_interpretation.avg()
+    avg_clarity_transparency is clarity_transparency.avg()
+
+  view: model_summary is {
+    group_by: model_name
+    aggregate:
+      question_count
+      score_sum
+      maximum_score
+      score_rate
+      average_score
+      success_rate
+      total_attempts
+      total_failures
+      average_attempts
+  }
+
+  # bar_chart
+  view: score_by_part is {
+    group_by:
+      question_part
+      model_name
+    aggregate: score_sum
+  }
+
+  # bar_chart
+  view: attempts_by_model is {
+    group_by: model_name
+    aggregate: total_attempts
+  }
+
+  # bar_chart
+  view: failures_by_model is {
+    group_by: model_name
+    aggregate: total_failures
+  }
+
+  view: criteria_comparison is {
+    group_by: model_name
+    aggregate:
+      avg_numerical_accuracy
+      avg_metric_selection
+      avg_query_validity
+      avg_business_interpretation
+      avg_clarity_transparency
+  }
+
+  view: question_comparison is {
+    group_by:
+      question_id
+      model_name
+    aggregate:
+      score_sum
+      total_attempts
+      total_failures
+    order_by: question_id asc
+  }
+  #" Detailed evidence supporting individual evaluation scores.
+  view: question_evidence is {
+    group_by:
+      question_id
+      question_part
+      model_name
+      question
+      execution_status
+      evaluation_notes
+      numerical_accuracy
+      metric_selection
+      query_validity
+      business_interpretation
+      clarity_transparency
+    aggregate:
+      score_sum
+      total_attempts
+      total_failures
+    order_by: question_id asc
+  }}

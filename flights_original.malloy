@@ -1,0 +1,87 @@
+#" US domestic flight records, January–June 2024.
+source: flights_raw is duckdb.table('https://blobs.duckdb.org/flight-data-partitioned/Year=2024/data_0.parquet')
+
+#" Flight source with named measures and dimensions.
+source: flights_v2 is flights_raw extend {
+  rename:
+    airline is Reporting_Airline
+    departure_delay is DepDelay
+  dimension:
+    #" True for a recorded departure delay greater than 15 minutes.
+    is_delayed is departure_delay > 15
+    #" True when the cancellation indicator equals 1.
+    is_cancelled is Cancelled = 1
+    #" Calendar month of the flight date.
+    flight_month is FlightDate.month
+    #" Distance bands in miles: below 500, 500 to below 1500, and 1500 or more.
+    distance_band is Distance ?
+      pick '1. Under 500 miles' when < 500
+      pick '2. 500–1499 miles' when < 1500
+      else '3. 1500+ miles'
+    #" True when a departure delay value is recorded.
+    has_delay_record is departure_delay is not null
+  measure:
+    # number="#,##0"
+    flight_count is count()
+    #" Mean recorded departure delay in minutes; negative values mean early departure.
+    avg_delay is departure_delay.avg()
+    #" Number of flights departing more than 15 minutes late.
+    delayed_count is count() { where: is_delayed }
+    #" Number of records marked cancelled.
+    cancelled_count is count() { where: is_cancelled }
+    #" Delayed departures divided by all flight records.
+    # percent
+    pct_delayed is delayed_count / flight_count
+    #" Cancelled flights divided by all flight records.
+    # percent
+    pct_cancelled is cancelled_count / flight_count
+}
+
+#" Flight performance model with reusable chart views.
+source: flights is flights_v2 extend {
+  # bar_chart
+  view: by_airline is {
+    group_by: airline
+    aggregate: flight_count
+    order_by: flight_count desc
+    limit: 10
+  }
+  # line_chart
+  view: monthly_volume is {
+    group_by: flight_month
+    aggregate: flight_count
+    order_by: flight_month asc
+  }
+  # line_chart
+  view: monthly_delay is {
+    group_by: flight_month
+    aggregate: avg_delay
+    order_by: flight_month asc
+  }
+  # bar_chart
+  view: top_airports is {
+    group_by: Origin
+    aggregate: flight_count
+    order_by: flight_count desc
+    limit: 10
+  }
+  # bar_chart
+  view: delay_by_distance is {
+    group_by: distance_band
+    aggregate: pct_delayed
+    order_by: distance_band asc
+  }
+  view: airport_delay is {
+    where: has_delay_record
+    group_by: Origin
+    aggregate: flight_count, avg_delay
+    having: flight_count >= 1000
+    order_by: avg_delay desc
+    limit: 10
+  }
+  # dashboard
+  view: airline_report is {
+    aggregate: flight_count, pct_delayed, pct_cancelled
+    nest: monthly_volume, monthly_delay, top_airports
+  }
+}

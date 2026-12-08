@@ -1,0 +1,10 @@
+import "model_after.malloy"
+
+#" Improved semantic model regression check.
+run: flights -> {
+  aggregate:
+    flight_count
+    avg_delay
+    pct_delayed
+    pct_cancelled
+}

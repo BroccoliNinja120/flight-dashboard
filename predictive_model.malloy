@@ -1,0 +1,285 @@
+##! experimental.access_modifiers
+##" Flight arrival delay prediction: baseline versus distance-calibrated alert rules.
+
+import { flights } from "model_after.malloy"
+
+#" Holdout evaluation of arrival delay prediction using June 2024 completed flights.
+#(agent) Model A uses a fixed 15-minute departure delay threshold.
+#(agent) Model B uses thresholds of 18, 19 and 21 minutes for short, medium and long flights.
+#(agent) Thresholds were calibrated on January-April training data and May validation data. June was reserved for final testing.
+#(agent) Both models must be evaluated on the same eligible flights.
+#(agent) Precision measures alert reliability. Recall measures late-flight detection. F1 balances precision and recall.
+#(agent) Never use arrival delay as a predictor. It is the observed outcome only.
+
+source: predictive_flights_base is flights extend {
+
+  where:
+    FlightDate >= @2024-06-01
+    and FlightDate < @2024-07-01
+    and is_completed
+    and departure_delay is not null
+    and arrival_delay is not null
+    and Distance is not null
+
+  dimension:
+    #" Actual arrival delay of at least 15 minutes.
+    actual_late is arrival_delay >= 15
+
+    #" Distance segment used to calibrate Model B.
+    prediction_segment is Distance ?
+      pick 'Short' when < 500
+      pick 'Medium' when < 1500
+      else 'Long'
+
+    #" Baseline alert threshold in minutes.
+    threshold_a is 15
+
+    #" Calibrated threshold selected before holdout testing.
+    threshold_b is Distance ?
+      pick 18 when < 500
+      pick 19 when < 1500
+      else 21
+
+    #" Model A prediction using a fixed threshold.
+    predicted_late_a is departure_delay >= threshold_a
+
+    #" Model B prediction using distance-specific thresholds.
+    predicted_late_b is departure_delay >= threshold_b
+
+  measure:
+    #" Number of eligible flights in the selected test population.
+    # number="#,##0"
+    sample_size is count()
+
+    #" Actual late arrivals in the selected population.
+    actual_late_count is count() { where: actual_late }
+
+    # percent
+    actual_late_rate is actual_late_count / nullif(sample_size, 0)
+
+    #" Model A confusion matrix.
+    tp_a is count() {
+      where: predicted_late_a and actual_late
+    }
+    fp_a is count() {
+      where: predicted_late_a and not actual_late
+    }
+    fn_a is count() {
+      where: not predicted_late_a and actual_late
+    }
+    tn_a is count() {
+      where: not predicted_late_a and not actual_late
+    }
+
+    #" Model B confusion matrix.
+    tp_b is count() {
+      where: predicted_late_b and actual_late
+    }
+    fp_b is count() {
+      where: predicted_late_b and not actual_late
+    }
+    fn_b is count() {
+      where: not predicted_late_b and actual_late
+    }
+    tn_b is count() {
+      where: not predicted_late_b and not actual_late
+    }
+
+    #" Share of Model A alerts that correctly identify late arrivals.
+    # percent
+    precision_a is tp_a / nullif((tp_a + fp_a), 0)
+
+    #" Share of Model B alerts that correctly identify late arrivals.
+    # percent
+    precision_b is tp_b / nullif((tp_b + fp_b), 0)
+
+    #" Share of actual late arrivals detected by Model A.
+    # percent
+    recall_a is tp_a / nullif((tp_a + fn_a), 0)
+
+    #" Share of actual late arrivals detected by Model B.
+    # percent
+    recall_b is tp_b / nullif((tp_b + fn_b), 0)
+
+    #" Harmonic mean of Model A precision and recall.
+    # percent
+    f1_a is 2 * tp_a / nullif((2 * tp_a + fp_a + fn_a), 0)
+
+    #" Harmonic mean of Model B precision and recall.
+    # percent
+    f1_b is 2 * tp_b / nullif((2 * tp_b + fp_b + fn_b), 0)
+
+    # percent
+    accuracy_a is (tp_a + tn_a) / nullif(sample_size, 0)
+
+    # percent
+    accuracy_b is (tp_b + tn_b) / nullif(sample_size, 0)
+
+    # percent
+    false_positive_rate_a is fp_a / nullif((fp_a + tn_a), 0)
+
+    # percent
+    false_positive_rate_b is fp_b / nullif((fp_b + tn_b), 0)
+
+    # percent
+    false_negative_rate_a is fn_a / nullif((fn_a + tp_a), 0)
+
+    # percent
+    false_negative_rate_b is fn_b / nullif((fn_b + tp_b), 0)
+
+    alert_count_a is tp_a + fp_a
+    alert_count_b is tp_b + fp_b
+
+    # percent
+    alert_rate_a is alert_count_a / nullif(sample_size, 0)
+
+    # percent
+    alert_rate_b is alert_count_b / nullif(sample_size, 0)
+
+    #" Model B minus Model A precision.
+    # percent
+    precision_delta is precision_b - precision_a
+
+    #" Model B minus Model A recall.
+    # percent
+    recall_delta is recall_b - recall_a
+
+    #" Model B minus Model A F1.
+    # percent
+    f1_delta is f1_b - f1_a
+
+    # percent
+    accuracy_delta is accuracy_b - accuracy_a
+
+    #" Number of false alerts avoided by Model B.
+    false_alerts_avoided is fp_a - fp_b
+
+    #" Additional late arrivals missed by Model B.
+    additional_missed_flights is fn_b - fn_a
+
+    #" Reduction in total operational alerts.
+    alerts_avoided is alert_count_a - alert_count_b
+
+    # percent
+    false_alert_reduction is false_alerts_avoided / nullif(fp_a, 0)
+
+    # percent
+    workload_reduction is alerts_avoided / nullif(alert_count_a, 0)
+
+    #" Break-even ratio of missed-flight cost to false-alert cost.
+    break_even_cost_ratio is
+      false_alerts_avoided / nullif(additional_missed_flights, 0)
+
+  #" Overall comparison of both predictive models.
+  view: overall_performance is {
+    aggregate:
+      sample_size
+      actual_late_count
+      actual_late_rate
+      precision_a
+      precision_b
+      precision_delta
+      recall_a
+      recall_b
+      recall_delta
+      f1_a
+      f1_b
+      f1_delta
+      accuracy_a
+      accuracy_b
+      accuracy_delta
+      false_positive_rate_a
+      false_positive_rate_b
+      false_negative_rate_a
+      false_negative_rate_b
+      alert_rate_a
+      alert_rate_b
+  }
+
+  #" Compare performance across distance segments.
+  view: performance_by_distance is {
+    group_by: prediction_segment
+    aggregate:
+      sample_size
+      precision_a
+      precision_b
+      precision_delta
+      recall_a
+      recall_b
+      recall_delta
+      f1_a
+      f1_b
+      f1_delta
+      fp_a
+      fp_b
+      fn_a
+      fn_b
+    order_by: f1_b desc
+  }
+
+  #" Compare predictive performance across reporting airlines.
+  view: performance_by_airline is {
+    group_by: airline, airline_name
+    aggregate:
+      sample_size
+      precision_a
+      precision_b
+      recall_a
+      recall_b
+      f1_a
+      f1_b
+      f1_delta
+    order_by: f1_b desc
+  }
+
+  #" Airport-level predictive performance.
+  view: performance_by_origin is {
+    group_by: Origin, origin_city
+    aggregate:
+      sample_size
+      precision_a
+      precision_b
+      recall_a
+      recall_b
+      f1_a
+      f1_b
+      f1_delta
+    having: sample_size >= 1000
+    order_by: f1_b desc
+  }
+
+  #" Confusion matrices for both predictive models.
+  view: confusion_comparison is {
+    aggregate:
+      sample_size
+      tp_a
+      fp_a
+      fn_a
+      tn_a
+      tp_b
+      fp_b
+      fn_b
+      tn_b
+  }
+
+  #" Operational workload and error-cost trade-offs.
+  view: business_impact is {
+    aggregate:
+      sample_size
+      alert_count_a
+      alert_count_b
+      alerts_avoided
+      workload_reduction
+      false_alerts_avoided
+      false_alert_reduction
+      additional_missed_flights
+      break_even_cost_ratio
+  }
+}
+
+source: predictive_flights is predictive_flights_base include {
+  public: *
+  private: threshold_a, threshold_b
+}
+
+export { predictive_flights }

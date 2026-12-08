@@ -1,0 +1,32 @@
+import "predictive_model.malloy"
+
+#" Overall holdout performance.
+run: predictive_flights -> overall_performance
+
+#" Confusion matrix validation.
+run: predictive_flights -> confusion_comparison
+
+#" Performance across distance segments.
+run: predictive_flights -> performance_by_distance
+
+#" Operational impact and cost trade-offs.
+run: predictive_flights -> business_impact
+
+#" Performance across airlines.
+run: predictive_flights -> performance_by_airline
+
+#" Edge case: no eligible flights.
+run: predictive_flights -> {
+  where: Origin = 'INVALID_AIRPORT'
+  aggregate:
+    sample_size
+    precision_a
+    precision_b
+    recall_a
+    recall_b
+    f1_a
+    f1_b
+    accuracy_a
+    accuracy_b
+    break_even_cost_ratio
+}
